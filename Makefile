@@ -5,12 +5,17 @@ RELEASE   ?= qwen
 CHART     := charts/vllm-model
 VALUES    ?= -f $(CHART)/values.yaml -f deploy/local/values-local.yaml
 
-.PHONY: help up cluster deploy wait smoke down lint template logs
+LITE_VALUES := -f $(CHART)/values.yaml -f deploy/local/values-local.yaml -f deploy/local/values-ci.yaml
+
+.PHONY: help up up-lite cluster deploy wait smoke down lint template logs
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 up: cluster deploy wait smoke ## Create cluster, deploy the model, run the smoke test
+
+up-lite: ## Same as up, with a smaller memory footprint (Docker with ~6-8 GB RAM)
+	$(MAKE) up VALUES="$(LITE_VALUES)"
 
 cluster: ## Create the kind cluster (no-op if it exists)
 	@kind get clusters | grep -qx $(CLUSTER) || kind create cluster --config deploy/local/kind-config.yaml

@@ -17,6 +17,10 @@ make smoke   # re-run: /health, /v1/models, a chat completion, vLLM metrics
 make down    # delete the cluster
 ```
 
+Low on memory (for example a MacBook with 8 GB)? Use `make up-lite`, which shrinks the KV cache
+and memory limits. If the pod restarts right after "Loading weights", Docker does not have
+enough memory: raise it in Docker Desktop under Settings > Resources.
+
 The first `make up` pulls the vLLM CPU image and model weights, so expect several minutes.
 Weights are cached on a PersistentVolume, so restarts are fast.
 
