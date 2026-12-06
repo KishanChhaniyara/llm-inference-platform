@@ -6,6 +6,7 @@ metadata:
     {{- include "vllm-model.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds }}
   {{- if and .Values.modelCache.enabled (eq .Values.modelCache.accessMode "ReadWriteOnce") }}
   # A ReadWriteOnce cache can only be mounted by one node, so never run old and
   # new pods side by side during a rollout.

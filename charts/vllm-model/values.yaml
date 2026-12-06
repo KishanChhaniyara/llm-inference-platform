@@ -6,6 +6,11 @@ fullnameOverride: ""
 
 replicaCount: 1
 
+# How long a rollout may go without progress before Kubernetes marks it failed.
+# The default (600s) is too short for a first start that pulls a multi-GB image,
+# downloads weights and warms up the model.
+progressDeadlineSeconds: 1800
+
 image:
   # vLLM publishes a separate CPU image. Pin a version, never "latest".
   repository: vllm/vllm-openai-cpu
@@ -19,8 +24,11 @@ model:
   servedName: qwen2.5-0.5b-instruct
   maxModelLen: 2048
   dtype: auto
-  # Any extra vLLM CLI flags, e.g. ["--enable-prefix-caching"].
-  extraArgs: []
+  # Extra vLLM CLI flags. On CPU, --enforce-eager skips torch.compile warmup,
+  # which takes several minutes on a laptop or CI runner for little gain on a
+  # 0.5B model. values-gpu.yaml replaces this list.
+  extraArgs:
+    - --enforce-eager
 
 # Optional Hugging Face token for gated models. Create the secret yourself:
 #   kubectl create secret generic hf-token --from-literal=token=hf_xxx
