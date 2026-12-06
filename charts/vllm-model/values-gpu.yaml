@@ -1,0 +1,33 @@
+# GPU overrides: helm install ... -f values.yaml -f values-gpu.yaml
+image:
+  repository: vllm/vllm-openai
+  tag: v0.34.0
+
+model:
+  id: Qwen/Qwen2.5-7B-Instruct
+  servedName: qwen2.5-7b-instruct
+  maxModelLen: 8192
+  extraArgs:
+    - --gpu-memory-utilization=0.90
+    - --enable-prefix-caching
+
+env: []
+
+modelCache:
+  size: 40Gi
+
+shmSizeLimit: 8Gi
+
+resources:
+  requests:
+    cpu: "4"
+    memory: 24Gi
+    nvidia.com/gpu: 1
+  limits:
+    memory: 32Gi
+    nvidia.com/gpu: 1
+
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule

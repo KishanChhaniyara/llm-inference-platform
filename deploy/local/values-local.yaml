@@ -1,0 +1,3 @@
+# Local overrides on top of charts/vllm-model/values.yaml.
+nodeSelector:
+  llm.platform/pool: cpu-models

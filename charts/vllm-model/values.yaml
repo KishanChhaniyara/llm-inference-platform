@@ -1,0 +1,77 @@
+# Default values: CPU, small model, runs on a laptop in kind.
+# GPU overrides live in values-gpu.yaml.
+
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  # vLLM publishes a separate CPU image. Pin a version, never "latest".
+  repository: vllm/vllm-openai-cpu
+  tag: v0.34.0
+  pullPolicy: IfNotPresent
+
+model:
+  # Hugging Face model id. Qwen2.5-0.5B-Instruct is ungated and fits on CPU.
+  id: Qwen/Qwen2.5-0.5B-Instruct
+  # Name clients send in the "model" field. Defaults to model.id when empty.
+  servedName: qwen2.5-0.5b-instruct
+  maxModelLen: 2048
+  dtype: auto
+  # Any extra vLLM CLI flags, e.g. ["--enable-prefix-caching"].
+  extraArgs: []
+
+# Optional Hugging Face token for gated models. Create the secret yourself:
+#   kubectl create secret generic hf-token --from-literal=token=hf_xxx
+hfTokenSecret:
+  name: ""
+  key: token
+
+# Extra environment variables for the vLLM container.
+env:
+  # GiB of RAM reserved for the KV cache on the CPU backend.
+  - name: VLLM_CPU_KVCACHE_SPACE
+    value: "2"
+
+# Model weights are cached on a PVC so restarts and scale-ups skip the download.
+modelCache:
+  enabled: true
+  size: 5Gi
+  storageClassName: ""   # empty = cluster default (kind: "standard")
+  accessMode: ReadWriteOnce
+
+# vLLM uses shared memory for its worker processes.
+shmSizeLimit: 2Gi
+
+resources:
+  requests:
+    cpu: "2"
+    memory: 4Gi
+  limits:
+    memory: 8Gi
+
+service:
+  type: ClusterIP
+  port: 8000
+
+# Model loading is slow (download + warmup), so the startup probe is generous
+# and liveness/readiness only start once it passes.
+probes:
+  startup:
+    periodSeconds: 10
+    failureThreshold: 90   # up to 15 minutes
+  readiness:
+    periodSeconds: 10
+  liveness:
+    periodSeconds: 20
+    failureThreshold: 3
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8000"
+  prometheus.io/path: /metrics
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

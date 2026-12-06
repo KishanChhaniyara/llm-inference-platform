@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Lint chart and validate manifests
+        run: make lint
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+
+  e2e-kind:
+    # Boots the real platform on a kind cluster and serves a model on CPU.
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space (vLLM CPU image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: llm-platform
+          config: deploy/local/kind-config.yaml
+      - name: Preload vLLM image into kind
+        run: |
+          IMAGE="vllm/vllm-openai-cpu:$(grep -E '^\s+tag:' charts/vllm-model/values.yaml | head -1 | awk '{print $2}')"
+          docker pull "$IMAGE"
+          kind load docker-image "$IMAGE" --name llm-platform
+      - name: Deploy model
+        run: make deploy VALUES="-f charts/vllm-model/values.yaml -f deploy/local/values-local.yaml -f deploy/local/values-ci.yaml"
+      - name: Wait for readiness
+        run: make wait
+      - name: Smoke test
+        run: make smoke
+      - name: Debug on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl -n llm describe pods
+          kubectl -n llm logs deploy/qwen-vllm-model --tail=200 || true

@@ -1,0 +1,7 @@
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+.env
+loadtest/results/*.json
+.DS_Store

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vllm-model
+description: Serve one LLM with vLLM behind an OpenAI-compatible API (CPU or GPU).
+type: application
+version: 0.1.0
+appVersion: "v0.34.0"
