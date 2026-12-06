@@ -39,11 +39,6 @@ jobs:
         with:
           cluster_name: llm-platform
           config: deploy/local/kind-config.yaml
-      - name: Preload vLLM image into kind
-        run: |
-          IMAGE="vllm/vllm-openai-cpu:$(grep -E '^\s+tag:' charts/vllm-model/values.yaml | head -1 | awk '{print $2}')"
-          docker pull "$IMAGE"
-          kind load docker-image "$IMAGE" --name llm-platform
       - name: Deploy model
         run: make deploy VALUES="-f charts/vllm-model/values.yaml -f deploy/local/values-local.yaml -f deploy/local/values-ci.yaml"
       - name: Wait for readiness
